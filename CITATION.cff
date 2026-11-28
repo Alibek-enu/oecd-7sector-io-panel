@@ -3,6 +3,7 @@ message: "If you use this dataset, please cite it as below, together with the OE
 type: dataset
 title: "A Harmonised Seven-Sector Input–Output Panel for 80 Economies, 1995–2022: Aggregated Matrices, Validation Checks and Edition Comparison Derived from the OECD Input–Output Tables"
 version: 1.0.0
+doi: 10.5281/zenodo.24622756
 authors:
   - family-names: Kerimkhulle
     given-names: Seyit
@@ -15,6 +16,10 @@ authors:
     email: alibek.adalbek@gmail.com
 license: CC-BY-4.0
 repository-code: "https://github.com/Alibek-enu/oecd-7sector-io-panel"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24622756
+    description: "Zenodo record of the dataset"
 keywords:
   - input–output tables
   - inter-industry flows

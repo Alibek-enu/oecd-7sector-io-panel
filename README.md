@@ -1,10 +1,12 @@
 # A Harmonised Seven-Sector Input–Output Panel for 80 Economies, 1995–2022
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24622756.svg)](https://doi.org/10.5281/zenodo.24622756)
+
 Aggregated matrices, validation checks and edition comparison derived from the OECD Input–Output Tables.
 
 **Authors:** Seyit Kerimkhulle ([ORCID 0000-0002-5886-6064](https://orcid.org/0000-0002-5886-6064)), L.N. Gumilyov Eurasian National University, Astana, Kazakhstan; Alibek Adalbek ([ORCID 0000-0001-8543-2192](https://orcid.org/0000-0001-8543-2192)), S. Seifullin Kazakh Agro Technical Research University, Astana, Kazakhstan (corresponding author: alibek.adalbek@gmail.com)
 
-**Dataset DOI:** [To be added after Zenodo publication] · **Version:** 1.0.0 · **Code:** https://github.com/Alibek-enu/oecd-7sector-io-panel
+**Dataset DOI:** [10.5281/zenodo.24622756](https://doi.org/10.5281/zenodo.24622756) · **Version:** 1.0.0 · **Code:** https://github.com/Alibek-enu/oecd-7sector-io-panel
 
 **Funding:** Committee of Science of the Ministry of Science and Higher Education of the Republic of Kazakhstan (Grant No. AP26196337).
 
@@ -111,4 +113,4 @@ Tested with Python 3.10, NumPy 2.2.6, pandas 2.3.3, openpyxl 3.1.5 and Matplotli
 
 ## How to cite
 
-Kerimkhulle, S.; Adalbek, A. A Harmonised Seven-Sector Input–Output Panel for 80 Economies, 1995–2022 (Version 1.0.0) [Data set]. Zenodo, 2026. [DOI to be added]
+Kerimkhulle, S.; Adalbek, A. A Harmonised Seven-Sector Input–Output Panel for 80 Economies, 1995–2022 (Version 1.0.0) [Data set]. Zenodo, 2026. https://doi.org/10.5281/zenodo.24622756
