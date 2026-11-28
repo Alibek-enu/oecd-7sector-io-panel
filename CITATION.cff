@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this dataset, please cite it as below, together with the OECD Input-Output Tables."
+type: dataset
+title: "A Harmonised Seven-Sector Input–Output Panel for 80 Economies, 1995–2022: Aggregated Matrices, Validation Checks and Edition Comparison Derived from the OECD Input–Output Tables"
+version: 1.0.0
+authors:
+  - family-names: Kerimkhulle
+    given-names: Seyit
+    orcid: "https://orcid.org/0000-0002-5886-6064"
+    affiliation: "L.N. Gumilyov Eurasian National University, Astana, Kazakhstan"
+  - family-names: Adalbek
+    given-names: Alibek
+    orcid: "https://orcid.org/0000-0001-8543-2192"
+    affiliation: "S. Seifullin Kazakh Agro Technical Research University, Astana, Kazakhstan"
+    email: alibek.adalbek@gmail.com
+license: CC-BY-4.0
+repository-code: "https://github.com/Alibek-enu/oecd-7sector-io-panel"
+keywords:
+  - input–output tables
+  - inter-industry flows
+  - sectoral aggregation
+  - technical coefficients
+  - OECD
+  - cross-country panel
+  - data revision
+  - reproducibility
