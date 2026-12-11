@@ -1,18 +1,18 @@
 # A Harmonised Seven-Sector Input–Output Panel for 80 Economies, 1995–2022
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24622756.svg)](https://doi.org/10.5281/zenodo.24622756)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24622755.svg)](https://doi.org/10.5281/zenodo.24622755)
 
 Aggregated matrices, validation checks and edition comparison derived from the OECD Input–Output Tables.
 
 **Authors:** Seyit Kerimkhulle ([ORCID 0000-0002-5886-6064](https://orcid.org/0000-0002-5886-6064)), L.N. Gumilyov Eurasian National University, Astana, Kazakhstan; Alibek Adalbek ([ORCID 0000-0001-8543-2192](https://orcid.org/0000-0001-8543-2192)), S. Seifullin Kazakh Agro Technical Research University, Astana, Kazakhstan (corresponding author: alibek.adalbek@gmail.com)
 
-**Dataset DOI:** [10.5281/zenodo.24622756](https://doi.org/10.5281/zenodo.24622756) · **Version:** 1.0.0 · **Code:** https://github.com/Alibek-enu/oecd-7sector-io-panel
+**Dataset DOI (all versions):** [10.5281/zenodo.24622755](https://doi.org/10.5281/zenodo.24622755) · **Version:** 2.0.0 · **Code:** https://github.com/Alibek-enu/oecd-7sector-io-panel
 
 **Funding:** Committee of Science of the Ministry of Science and Higher Education of the Republic of Kazakhstan (Grant No. AP26196337).
 
 ## Overview
 
-The dataset aggregates the 50 × 50 intermediate-flow matrices of the 2025 edition of the OECD national Input–Output Tables (TTL: domestic output plus imports, current prices, USD million) for 80 economies and 1995–2022 into seven sectors, using one aggregation matrix that is identical for all economies and years. For 2240 country-years it provides 7 × 7 intermediate-flow matrices, technical coefficients, row and column totals, within-sector flows, gross output and value added, together with a validation report for every country-year and a seven-sector comparison of the 2021 and 2025 OECD editions for 66 economies (1995–2018).
+The dataset aggregates the 50 × 50 intermediate-flow matrices of the 2025 edition of the OECD national Input–Output Tables (TTL: domestic output plus imports, current prices, USD million) for 80 economies and 1995–2022 into seven sectors, using one aggregation matrix that is identical for all economies and years. For 2240 country-years it provides 7 × 7 intermediate-flow matrices, technical coefficients, row and column totals, within-sector flows, gross output and value added, together with a validation report for every country-year, the aggregation bias of output multipliers and a seven-sector comparison of the 2021 and 2025 OECD editions for 66 economies (1995–2018).
 
 ## Sectors
 
@@ -26,7 +26,7 @@ The dataset aggregates the 50 × 50 intermediate-flow matrices of the 2025 editi
 | TRD | Trade | G |
 | TRN | Transportation | H49, H50, H51, H52, H53 |
 
-The full mapping is in `outputs/sector_mapping_50to7.csv`.
+The full mapping is in `outputs/sector_mapping_50to7.csv`. Each sector is a union of complete ISIC Rev. 4 sections (AGR = A, MNG = B, MNF = C, CST = F, TRD = G, TRN = H, SRV = D, E and I–T); no section is split between sectors. The grouping of sections into sectors is the authors' choice, not a standard ISIC aggregation.
 
 ## Files
 
@@ -39,10 +39,11 @@ In the Zenodo record, the folders `outputs/` and `figures/` are provided as `out
 | `outputs/matrices_7x7_long.csv` | Aggregated 7 × 7 flows (`Flow_USD_bn`) and technical coefficients (`Tech_Coef`); 109,760 rows |
 | `outputs/sector_panel.csv` | Sector-level panel: row and column totals, within-sector flow, output, value added, taxes on intermediates, other imports; 15,680 rows |
 | `outputs/sector_mapping_50to7.csv` | 50-industry to 7-sector mapping |
-| `outputs/validation_report.csv` | Quality checks for each country-year (2240 rows) |
+| `outputs/validation_report.csv` | Quality checks and year-on-year flags for each country-year (2240 rows) |
+| `outputs/aggregation_bias.csv` | Output multipliers from the 7 × 7 and 50 × 50 coefficients and the aggregation bias, by country, year and sector; 15,680 rows |
 | `outputs/edition_comparison_2021_2025.csv` | Seven-sector totals from the 2021 and 2025 editions, 66 economies, 1995–2018; 11,088 rows |
 | `outputs/SHA256SUMS.txt` | SHA-256 checksums of the source archive and all output files |
-| `build_oecd_7sector.py` | Aggregation, validation and edition-comparison script |
+| `build_oecd_7sector.py` | Aggregation, validation, aggregation-bias and edition-comparison script |
 | `figures/make_figures.py`, `figures/*.png`, `figures/*.pdf` | Figures 1–4 of the data descriptor and the script that draws them |
 
 ## Variables of `sector_panel.csv`
@@ -76,12 +77,18 @@ Within-sector flows (the diagonal) are included in the row and column totals.
 
 ## Validation
 
-For each of the 2240 country-years: (1) every industry is mapped to exactly one sector; (2) no missing values in the source tables and no negative intermediate flows; (3) the sums of row and column totals are equal (max. difference 5.5 × 10⁻¹² USD bn); (4) column balance `Σ_i z_ij + IMP_OTHER_j + TXS_INT_FNL_j + VALU_j = OUTPUT_j` holds within 0.06% (rounding in the OECD tables); (5) the row `TOTAL` matches `OUTPUT` within 0.007%. Results are in `outputs/validation_report.csv`.
+Construction checks (hold by design): every industry is mapped to exactly one sector; the sums of row and column totals are equal (max. difference 5.5 × 10⁻¹² USD bn).
+
+Error-detection checks, for each of the 2240 country-years: no missing values in the source tables and no negative intermediate flows; column balance `Σ_i z_ij + IMP_OTHER_j + TXS_INT_FNL_j + VALU_j = OUTPUT_j` within 0.06% of total output and, at the sector level, relative to the output of each sector (median 2.5 × 10⁻⁶; above 0.1% only in São Tomé and Príncipe, max. 3.9%, because of rounding in very small sectors); the row `TOTAL` matches `OUTPUT` within 0.007%; and year-on-year flags for changes of more than 10 percentage points in the within-sector share or in a sector's share of intermediate sales (32 flagged country-years in 12 economies). Results are in `outputs/validation_report.csv`.
+
+## Aggregation bias
+
+`outputs/aggregation_bias.csv` compares, for each country-year and sector, the output multiplier from the 7 × 7 Leontief inverse with the output-weighted mean of the 50-industry multipliers. The median absolute bias is 1.5% (90th percentile 4.7%); for the services sector it is 1.7%.
 
 ## Source data and editions
 
 * **2025 edition** (main dataset): OECD Input-Output Tables (IOTs), 2025 ed., https://www.oecd.org/en/data/datasets/input-output-tables.html, downloaded on 23 October 2026. SHA-256 of `IOTs_TTL.zip`: `2ab6a8db08f7e532e8468fed44cf8b9c7a73894ed75e10dad36ed1e1fa0096c4`.
-* **2021 edition** (edition comparison only): OECD Input-Output Tables (IOTs), 2021 ed., downloaded in November 2022 from https://www.oecd.org/sti/ind/input-outputtables.htm. This edition is no longer available at that address; a copy is preserved at https://db.nomics.world/OECD/IOTS_2021. Two corrections were made to the copies included here: the header of column D49 was restored in the 1995–1997 sheets of Argentina, and the 2008 sheet of Thailand was filled with the original data. In the 1995 table of Brunei Darussalam, 3 blank cells are treated as zeros.
+* **2021 edition** (edition comparison only): OECD Input-Output Tables (IOTs), 2021 ed., downloaded in November 2022 from https://www.oecd.org/sti/ind/input-outputtables.htm. This edition is no longer available at that address; a copy is preserved at https://db.nomics.world/OECD/IOTS_2021. The copies included here are corrected versions. Two corrections were made: (i) the damaged header of column D49 was restored in the 1995–1997 sheets of Argentina (values unchanged); (ii) the 2008 sheet of Thailand, which in the downloaded copy had been filled by interpolation of the 2007 and 2009 values, was replaced in version 2.0.0 with the official 2021-edition values from the DBnomics mirror. In the 1995 table of Brunei Darussalam, 3 blank cells are treated as zeros.
 
 Do not combine series from the two editions for the same economy: in the median economy total intermediate flows differ by about 2% and sector shares by 1.3 percentage points, but in 16 economies sector shares differ by more than 2 percentage points.
 
@@ -100,9 +107,10 @@ Tested with Python 3.10, NumPy 2.2.6, pandas 2.3.3, openpyxl 3.1.5 and Matplotli
 
 ## Usage notes
 
-* Values are in current prices and US dollars; year-to-year changes include price and exchange-rate effects.
-* TTL tables include domestic output and imports together.
-* Aggregation into seven sectors loses detail and may affect indicators such as multipliers; use the original 50-industry tables for detailed analysis.
+* Values are in current prices and US dollars; year-to-year changes include price and exchange-rate effects. Technical coefficients do not depend on the currency but reflect relative prices. For volumes, deflate with sectoral gross output price indices, preferably at the 50-industry level before aggregation (see the data descriptor, Section 4).
+* TTL tables include domestic output and imports together; multipliers based on TTL coefficients overstate domestic effects. For import dependence or supply-chain analysis, use the OECD domestic and import tables.
+* Check the year-on-year flags in `validation_report.csv` before interpreting year-to-year changes.
+* Aggregation into seven sectors loses detail and may affect indicators such as multipliers (median bias 1.5%, see `aggregation_bias.csv`); use the original 50-industry tables for detailed analysis.
 * Any other aggregation can be produced by editing the `MAPPING` dictionary in `build_oecd_7sector.py`.
 
 ## Licence and attribution
@@ -113,4 +121,9 @@ Tested with Python 3.10, NumPy 2.2.6, pandas 2.3.3, openpyxl 3.1.5 and Matplotli
 
 ## How to cite
 
-Kerimkhulle, S.; Adalbek, A. A Harmonised Seven-Sector Input–Output Panel for 80 Economies, 1995–2022 (Version 1.0.0) [Data set]. Zenodo, 2026. https://doi.org/10.5281/zenodo.24622756
+Kerimkhulle, S.; Adalbek, A. A Harmonised Seven-Sector Input–Output Panel for 80 Economies, 1995–2022 (Version 2.0.0) [Data set]. Zenodo, 2026. https://doi.org/10.5281/zenodo.24622755
+
+## Version history
+
+* **2.0.0** (11 December 2026, revision of the data descriptor; https://doi.org/10.5281/zenodo.25094107): corrected 2008 sheet of Thailand in `OECD_IOTs_2021_TTL_66.zip` (only `edition_comparison_2021_2025.csv` changes, for THA 2008); new sector-level identity checks and year-on-year flags in `validation_report.csv`; new file `aggregation_bias.csv`; revised figures. `matrices_7x7_long.csv`, `sector_panel.csv` and `sector_mapping_50to7.csv` are unchanged.
+* **1.0.0** (November 2026): first release, https://doi.org/10.5281/zenodo.24622756.

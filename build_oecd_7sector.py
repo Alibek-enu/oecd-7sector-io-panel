@@ -4,13 +4,18 @@ Input : IOTs_TTL.zip  (files <ISO3><YEAR>ttl.csv; 50 industries; USD million, cu
         rows = supplying industry TTL_* plus IMP_OTHER, TXS_INT_FNL, TTL_INT_FNL, VALU, ..., OUTPUT;
         columns = using industry plus final-demand columns and TOTAL)
 Output: outputs/sector_mapping_50to7.csv, outputs/matrices_7x7_long.csv, outputs/sector_panel.csv,
-        outputs/validation_report.csv, outputs/SHA256SUMS.txt
+        outputs/validation_report.csv, outputs/aggregation_bias.csv, outputs/SHA256SUMS.txt
 
 With S the 7 x 50 aggregation matrix and Z the 50 x 50 intermediate block:
     Zt   = 1e-3 * S Z S^T                (USD billion)
     Row_total = Zt 1 (intermediate sales of the sector, row sums), Column_total = 1^T Zt (intermediate purchases of
     the sector, column sums); within-sector flows (diagonal) included.
     A    = Zt diag(x)^-1, x = sector output (technical coefficients)
+Validation (outputs/validation_report.csv): construction checks (mapping, row/column totals) and error-detection
+checks: sector-level accounting identities relative to each sector's own output, and year-on-year flags for jumps in
+the within-sector share and in sector shares of total intermediate sales (threshold JUMP_PP percentage points).
+Aggregation bias (outputs/aggregation_bias.csv): output multipliers (column sums of the Leontief inverse) computed
+from the 7 x 7 coefficients and from the 50 x 50 coefficients (aggregated to sectors with output weights).
 Edition comparison (optional): if the folder "Data Base OECD 45" with the OECD IOTs 2021 edition workbooks
 (<ISO3> <Name>.xlsx, one sheet per year, 45 x 45 TTL block) is present, the 2021 tables are aggregated with the
 equivalent 45-industry mapping and merged with the 2025 results for 1995-2018:
@@ -42,6 +47,15 @@ MAPPING = {
     "TRN": ["H49", "H50", "H51", "H52", "H53"],
 }
 FD = ["HFCE", "NPISH", "GGFC", "GFCF", "INVNT", "DPABR", "CONS_NONRES", "EXPO", "IMPO"]
+JUMP_PP = 10.0  # year-on-year change (percentage points) above which a country-year is flagged
+
+
+def output_multipliers(Z, x):
+    """Column sums of the Leontief inverse (I - A)^-1 with A = Z diag(x)^-1; columns with x <= 0 are set to zero."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        A = np.where(x > 0, Z / np.where(x > 0, x, 1.0), 0.0)
+    L = np.linalg.solve(np.eye(len(x)) - A, np.eye(len(x)))
+    return L.sum(axis=0)
 
 
 def aggregation_matrix(codes):
@@ -138,7 +152,7 @@ def compare_editions():
 def main():
     OUT.mkdir(exist_ok=True)
     z = zipfile.ZipFile(SRC)
-    mats, panel, report = [], [], []
+    mats, panel, report, bias = [], [], [], []
     S = None
     for name in sorted(z.namelist()):
         iso, year = name[:3], int(name[3:7])
@@ -161,6 +175,20 @@ def main():
                 mats.append((iso, year, a, b, Zt[i, j], A[i, j]))
             panel.append((iso, year, a, rtot[i], ctot[i], Zt[i, i], 1e-3 * x[i], 1e-3 * va[i], 1e-3 * tx[i], 1e-3 * im[i]))
         tot_out = g("OUTPUT").sum()
+        # sector-level identities: absolute industry deviations summed within each sector, relative to sector output
+        col_dev = np.abs(Z.sum(0) + g("IMP_OTHER") + g("TXS_INT_FNL") + g("VALU") - g("OUTPUT"))
+        row_dev = np.abs(df.loc[rows, "TOTAL"].to_numpy(float) - g("OUTPUT"))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            col_sec = np.where(x > 0, (S @ col_dev) / x, np.nan)
+            row_sec = np.where(x > 0, (S @ row_dev) / x, np.nan)
+        # aggregation bias of output multipliers
+        x50 = g("OUTPUT")
+        m50 = output_multipliers(Z, x50)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            m50_agg = np.where(x > 0, (S @ (m50 * x50)) / x, np.nan)
+        m7 = output_multipliers(S @ Z @ S.T, x)
+        for i, a in enumerate(SECTOR_ORDER):
+            bias.append((iso, year, a, m7[i], m50_agg[i], 100 * (m7[i] / m50_agg[i] - 1) if x[i] > 0 else np.nan))
         report.append(dict(
             Country=iso, Year=year,
             nan_cells=int(df.isna().sum().sum()), negative_Z_cells=int((Z < 0).sum()),
@@ -169,7 +197,10 @@ def main():
             row_column_total_gap=float(abs(rtot.sum() - ctot.sum())),
             col_identity_rel=float(np.abs(Z.sum(0) + g("IMP_OTHER") + g("TXS_INT_FNL") + g("VALU") - g("OUTPUT")).sum() / tot_out),
             row_total_vs_output_rel=float(np.abs(df.loc[rows, "TOTAL"].to_numpy(float) - g("OUTPUT")).sum() / tot_out),
+            col_identity_sector_max_rel=float(np.nanmax(col_sec)),
+            row_total_vs_output_sector_max_rel=float(np.nanmax(row_sec)),
             zero_output_sectors=int((x <= 0).sum()),
+            **{f"row_share_{a}": float(rtot[i] / rtot.sum()) for i, a in enumerate(SECTOR_ORDER)},
         ))
     pd.DataFrame([(s, SECTOR_NAME[s], c) for s in SECTOR_ORDER for c in MAPPING[s]],
                  columns=["Sector_Code", "Sector_Name", "OECD_Industry"]).to_csv(OUT / "sector_mapping_50to7.csv", index=False)
@@ -178,7 +209,17 @@ def main():
     pd.DataFrame(panel, columns=["Country", "Year", "Sector_Code", "Row_total_USD_bn", "Column_total_USD_bn", "Within_sector_USD_bn",
                                  "Output_USD_bn", "Value_added_USD_bn", "Taxes_on_intermediates_USD_bn",
                                  "Other_imports_USD_bn"]).to_csv(OUT / "sector_panel.csv", index=False, float_format="%.6f")
-    pd.DataFrame(report).to_csv(OUT / "validation_report.csv", index=False)
+    rep = pd.DataFrame(report).sort_values(["Country", "Year"]).reset_index(drop=True)
+    share_cols = [f"row_share_{a}" for a in SECTOR_ORDER]
+    prev = rep.groupby("Country")[["within_sector_share"] + share_cols].shift(1)
+    rep["within_share_change_pp"] = 100 * (rep.within_sector_share - prev.within_sector_share).abs()
+    rep["max_sector_share_change_pp"] = 100 * (rep[share_cols] - prev[share_cols]).abs().max(axis=1, skipna=False)
+    rep["flag_within_share_jump"] = (rep.within_share_change_pp > JUMP_PP).astype(int)
+    rep["flag_sector_share_jump"] = (rep.max_sector_share_change_pp > JUMP_PP).astype(int)
+    rep.drop(columns=share_cols).to_csv(OUT / "validation_report.csv", index=False)
+    pd.DataFrame(bias, columns=["Country", "Year", "Sector_Code", "Multiplier_7x7", "Multiplier_50x50_weighted",
+                                "Aggregation_bias_pct"]).to_csv(OUT / "aggregation_bias.csv", index=False, float_format="%.6f")
+    print(f"flags: within-share jumps {rep.flag_within_share_jump.sum()}, sector-share jumps {rep.flag_sector_share_jump.sum()}")
     if DIR21.exists() and "--no-compare" not in sys.argv:
         compare_editions()
     lines = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(ROOT).as_posix()}"

@@ -23,39 +23,54 @@ def save(fig, name):
 
 
 def fig1_workflow():
-    fig, ax = plt.subplots(figsize=(7.2, 3.0)); ax.axis("off"); ax.set_xlim(0, 10); ax.set_ylim(0, 4)
-    boxes = [(0.1, 2.4, "OECD IOTs 2025\nTTL tables\n80 economies, 1995–2022\n50 industries"),
-             (2.6, 2.4, "Aggregation\nZ̃ = 10⁻³ S Z Sᵀ\nS: 7 × 50, identical\nfor all economies"),
-             (5.1, 2.4, "Outputs\n7 × 7 flows, technical\ncoefficients, row/column\ntotals, output, value added"),
-             (7.6, 2.4, "Validation\nmissing / negative cells,\nbalance identities,\nSHA-256 checksums"),
-             (0.1, 0.2, "OECD IOTs 2021\n66 economies, 1995–2018\n45 industries"),
-             (2.6, 0.2, "Aggregation with the\nequivalent 45 → 7\nmapping"),
-             (5.1, 0.2, "Edition comparison\n2021 vs 2025\n1584 country-years")]
-    for x, y, t in boxes:
-        ax.add_patch(FancyBboxPatch((x, y), 2.2, 1.45, boxstyle="round,pad=0.03,rounding_size=0.08",
-                                    fc="#f3f4f6", ec="#6b7280", lw=0.8))
-        ax.text(x + 1.1, y + 0.72, t, ha="center", va="center", fontsize=6.8, color=INK)
-    arrows = [((2.3, 3.1), (2.6, 3.1)), ((4.8, 3.1), (5.1, 3.1)), ((7.3, 3.1), (7.6, 3.1)),
-              ((2.3, 0.9), (2.6, 0.9)), ((4.8, 0.9), (5.1, 0.9)), ((6.2, 2.4), (6.2, 1.65))]
+    fig, ax = plt.subplots(figsize=(7.4, 4.0)); ax.axis("off"); ax.set_xlim(0, 10.4); ax.set_ylim(0, 5.2)
+    W, H = 2.35, 2.05
+    top = [(0.05, "Source (2025 edition)", "OECD IOTs, TTL tables\n80 economies, 1995–2022\n50 industries\nUSD million, current prices"),
+           (2.70, "Aggregation", "Z̃ = 10⁻³ S Z Sᵀ\nS: 7 × 50 matrix,\nidentical for all\neconomies and years"),
+           (5.35, "Outputs", "matrices_7x7_long.csv\nsector_panel.csv\naggregation_bias.csv\nsector_mapping_50to7.csv"),
+           (8.00, "Validation", "missing / negative cells\nsector-level identities\nyear-on-year jump flags\nSHA-256 checksums")]
+    bottom = [(0.05, "Source (2021 edition)", "OECD IOTs, TTL tables\n66 economies, 1995–2018\n45 industries"),
+              (2.70, "Aggregation", "equivalent 45 → 7\nmapping (Table A2)"),
+              (5.35, "Edition comparison", "edition_comparison_\n2021_2025.csv\n1584 country-years")]
+    for row, y, h in ((top, 2.95, H), (bottom, 0.15, 1.75)):
+        for x, title, body in row:
+            ax.add_patch(FancyBboxPatch((x, y), W, h, boxstyle="round,pad=0.03,rounding_size=0.08",
+                                        fc="#f3f4f6", ec="#6b7280", lw=0.8))
+            ax.text(x + W / 2, y + h - 0.22, title, ha="center", va="top", fontsize=7.6, weight="bold", color=INK)
+            ax.text(x + W / 2, y + (h - 0.45) / 2, body, ha="center", va="center", fontsize=6.6, color=INK,
+                    linespacing=1.35)
+    ym, yb = 2.95 + H / 2, 0.15 + 1.75 / 2
+    arrows = [((2.43, ym), (2.70, ym)), ((5.08, ym), (5.35, ym)), ((7.73, ym), (8.00, ym)),
+              ((2.43, yb), (2.70, yb)), ((5.08, yb), (5.35, yb)), ((6.52, 2.95), (6.52, 1.93))]
     for a, b in arrows:
         ax.annotate("", xy=b, xytext=a, arrowprops=dict(arrowstyle="-|>", color="#4b5563", lw=0.9))
+    ax.text(6.62, 2.44, "2025 results,\n1995–2018", fontsize=6.2, color="#4b5563", va="center")
     save(fig, "Figure_1_workflow")
 
 
 def fig2_shares(p):
     q = p[p.Year == 2022].copy()
     q["share"] = 100 * q.Row_total_USD_bn / q.groupby("Country").Row_total_USD_bn.transform("sum")
-    fig, ax = plt.subplots(figsize=(7.2, 3.4))
+    fig, ax = plt.subplots(figsize=(7.2, 3.6))
     data = [q[q.Sector_Code == s].share.values for s in SO]
-    ax.boxplot(data, widths=0.5, showfliers=False, medianprops=dict(color=INK, lw=1.2),
+    ax.boxplot(data, widths=0.5, showfliers=False, whis=1.5, medianprops=dict(color=INK, lw=1.2),
                boxprops=dict(color="#6b7280"), whiskerprops=dict(color="#6b7280"), capprops=dict(color="#6b7280"))
     rng = np.random.default_rng(0)
     for k, s in enumerate(SO, 1):
-        v = q[q.Sector_Code == s]
-        ax.scatter(k + rng.uniform(-0.18, 0.18, len(v)), v.share, s=8, color=GREY, alpha=0.7, lw=0, zorder=2)
+        v = q[q.Sector_Code == s].copy()
+        v["xj"] = k + rng.uniform(-0.18, 0.18, len(v))
+        ax.scatter(v.xj, v.share, s=8, color=GREY, alpha=0.7, lw=0, zorder=2)
         kz = v[v.Country == "KAZ"].share
         ax.scatter([k], kz, s=36, marker="D", color=ACCENT, zorder=3, label="Kazakhstan" if k == 1 else None)
-    ax.set_xticks(range(1, 8), SO); ax.set_ylabel("Share in total intermediate flows, %")
+        q1, q3 = np.percentile(v.share, [25, 75]); hi = q3 + 1.5 * (q3 - q1)
+        out = v[v.share > hi].nlargest(3, "share")       # label up to three economies above the upper whisker
+        last = None
+        for _, o in out.iterrows():
+            dy = -8 if (last is not None and last - o.share < 2.5) else 0   # avoid overlapping labels
+            ax.annotate(o.Country, (o.xj, o.share), xytext=(5, dy), textcoords="offset points",
+                        fontsize=6.3, color=INK, va="center")
+            last = o.share if dy == 0 else last - 10
+    ax.set_xticks(range(1, 8), SO); ax.set_ylabel("Share in total intermediate sales, %")
     ax.legend(frameon=False, loc="upper left"); ax.grid(axis="y", color="#e5e7eb", lw=0.6)
     save(fig, "Figure_2_sector_shares_2022")
 
@@ -63,13 +78,19 @@ def fig2_shares(p):
 def fig3_within(r):
     g = r.groupby("Year").within_sector_share
     med, lo, hi = 100 * g.median(), 100 * g.quantile(0.25), 100 * g.quantile(0.75)
-    kz = 100 * r[r.Country == "KAZ"].set_index("Year").within_sector_share
-    fig, ax = plt.subplots(figsize=(7.2, 3.0))
+    k = r[r.Country == "KAZ"].set_index("Year")
+    kz = 100 * k.within_sector_share
+    fl = kz[k.flag_within_share_jump == 1]
+    fig, ax = plt.subplots(figsize=(7.2, 3.3))
     ax.fill_between(med.index, lo, hi, color=GREY, alpha=0.35, lw=0, label="Interquartile range, 80 economies")
     ax.plot(med.index, med, color=INK, lw=1.6, label="Median, 80 economies")
-    ax.plot(kz.index, kz, color=ACCENT, lw=1.6, ls="--", label="Kazakhstan")
-    ax.set_ylabel("Within-sector share, %"); ax.set_xlim(1995, 2022)
-    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.12))
+    ax.plot(kz.index, kz, color=ACCENT, lw=1.4, ls="--", marker="o", ms=3, label="Kazakhstan")
+    ax.scatter(fl.index, fl.values, s=90, facecolors="none", edgecolors=ACCENT, lw=1.1, zorder=4,
+               label="Flagged year-on-year jump (> 10 p.p.)")
+    for yr, val in fl.items():
+        ax.annotate(str(yr), (yr, val), xytext=(0, 9), textcoords="offset points", ha="center", fontsize=6.8, color=ACCENT)
+    ax.set_ylabel("Within-sector share, %"); ax.set_xlim(1994.5, 2022.5)
+    ax.legend(frameon=False, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.22), fontsize=7.5)
     ax.grid(axis="y", color="#e5e7eb", lw=0.6)
     save(fig, "Figure_3_within_sector_share")
 
@@ -78,15 +99,17 @@ def fig4_revisions(m):
     for a in ("Row_total", "Column_total"):
         m[f"{a}_sh21"] = m[f"{a}_2021_USD_bn"] / m.groupby(["Country", "Year"])[f"{a}_2021_USD_bn"].transform("sum")
         m[f"{a}_sh25"] = m[f"{a}_2025_USD_bn"] / m.groupby(["Country", "Year"])[f"{a}_2025_USD_bn"].transform("sum")
-    c = (100 * (m.Row_total_sh25 - m.Row_total_sh21).abs()).groupby(m.Country).mean().sort_values(ascending=False)
-    fig, ax = plt.subplots(figsize=(7.2, 3.2))
+    c = (100 * (m.Row_total_sh25 - m.Row_total_sh21).abs()).groupby(m.Country).mean().sort_values()
+    fig, ax = plt.subplots(figsize=(7.2, 8.6))
     cols = [ACCENT if k == "KAZ" else GREY for k in c.index]
-    ax.bar(range(len(c)), c.values, color=cols, width=0.75)
-    ax.set_xticks(range(len(c)), c.index, rotation=90, fontsize=5.5)
-    ax.axhline(c.median(), color=INK, lw=0.9, ls=":")
-    ax.text(len(c) - 1, c.median() + 0.15, f"median {c.median():.1f} p.p.", ha="right", fontsize=7.5, color=INK)
-    ax.set_ylabel("Mean absolute change in\nrow-total shares, p.p.")
-    ax.grid(axis="y", color="#e5e7eb", lw=0.6)
+    ax.barh(range(len(c)), c.values, color=cols, height=0.72)
+    ax.set_yticks(range(len(c)), c.index, fontsize=6.6)
+    ax.set_ylim(-0.7, len(c) - 0.3)
+    ax.axvline(c.median(), color=INK, lw=0.9, ls=":")
+    ax.text(c.median() + 0.08, 1.0, f"median {c.median():.1f} p.p.", fontsize=7.5, color=INK)
+    ax.set_xlabel("Mean absolute change in row-total sector shares, 2021 vs 2025 edition, p.p.")
+    ax.grid(axis="x", color="#e5e7eb", lw=0.6)
+    ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
     save(fig, "Figure_4_edition_revisions")
 
 
