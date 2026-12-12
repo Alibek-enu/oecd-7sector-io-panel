@@ -11,7 +11,11 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "outputs"
 SO = ["AGR", "MNG", "MNF", "SRV", "CST", "TRD", "TRN"]
 GREY, ACCENT, INK = "#9aa3ad", "#c2410c", "#1f2933"   # neutral + one accent (Kazakhstan)
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.spines.top": False,
+# Palatino Linotype (Windows) to match the MDPI body text; TeX Gyre Pagella / P052 are metric-compatible Palatino clones
+SERIF = ["Palatino Linotype", "TeX Gyre Pagella", "P052", "URW Palladio L", "DejaVu Serif"]
+plt.rcParams.update({"font.family": "serif", "font.serif": SERIF, "mathtext.fontset": "custom",
+                     "mathtext.rm": "serif", "mathtext.it": "serif:italic", "mathtext.bf": "serif:bold",
+                     "font.size": 9, "axes.spines.top": False,
                      "axes.spines.right": False, "axes.edgecolor": "#6b7280", "axes.labelcolor": INK,
                      "xtick.color": INK, "ytick.color": INK, "savefig.dpi": 300})
 
@@ -26,7 +30,7 @@ def fig1_workflow():
     fig, ax = plt.subplots(figsize=(7.4, 4.0)); ax.axis("off"); ax.set_xlim(0, 10.4); ax.set_ylim(0, 5.2)
     W, H = 2.35, 2.05
     top = [(0.05, "Source (2025 edition)", "OECD IOTs, TTL tables\n80 economies, 1995–2022\n50 industries\nUSD million, current prices"),
-           (2.70, "Aggregation", "Z̃ = 10⁻³ S Z Sᵀ\nS: 7 × 50 matrix,\nidentical for all\neconomies and years"),
+           (2.70, "Aggregation", r"$\tilde{Z} = 10^{-3}\,S\,Z\,S^{\top}$" "\nS: 7 × 50 matrix,\nidentical for all\neconomies and years"),
            (5.35, "Outputs", "matrices_7x7_long.csv\nsector_panel.csv\naggregation_bias.csv\nsector_mapping_50to7.csv"),
            (8.00, "Validation", "missing / negative cells\nsector-level identities\nyear-on-year jump flags\nSHA-256 checksums")]
     bottom = [(0.05, "Source (2021 edition)", "OECD IOTs, TTL tables\n66 economies, 1995–2018\n45 industries"),
