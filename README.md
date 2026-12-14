@@ -44,7 +44,7 @@ In the Zenodo record, the folders `outputs/` and `figures/` are provided as `out
 | `outputs/edition_comparison_2021_2025.csv` | Seven-sector totals from the 2021 and 2025 editions, 66 economies, 1995–2018; 11,088 rows |
 | `outputs/SHA256SUMS.txt` | SHA-256 checksums of the source archive and all output files |
 | `build_oecd_7sector.py` | Aggregation, validation, aggregation-bias and edition-comparison script |
-| `figures/make_figures.py`, `figures/*.png`, `figures/*.pdf` | Figures 1–4 of the data descriptor and the script that draws them |
+| `figures/make_figures.py`, `figures/*.png`, `figures/*.pdf` | Figures 1–5 of the data descriptor and the script that draws them |
 
 ## Variables of `sector_panel.csv`
 
@@ -99,7 +99,7 @@ pip install -r requirements.txt
 # place IOTs_TTL.zip next to the script; to rebuild the edition comparison,
 # unzip OECD_IOTs_2021_TTL_66.zip into a folder named "Data Base OECD 45"
 python build_oecd_7sector.py            # writes outputs/ (about 2 minutes with the comparison)
-python figures/make_figures.py          # redraws Figures 1–4
+python figures/make_figures.py          # redraws Figures 1–5
 sha256sum -c outputs/SHA256SUMS.txt     # verify file integrity
 ```
 
