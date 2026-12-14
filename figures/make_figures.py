@@ -43,7 +43,7 @@ def letter(ax, s, dx=-0.10, dy=1.04):
 def fig1_workflow():
     fig = plt.figure(figsize=(WIDTH, 3.05))
     ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off"); ax.set_xlim(0, 10.0); ax.set_ylim(0, 5.6)
-    W, gap = 2.28, 0.29
+    W, gap = 2.25, 0.26
     xs = [0.05 + i * (W + gap) for i in range(4)]
     top = [("Source, 2025 edition", "OECD IOTs (TTL)\n80 economies\n1995–2022\n50 industries"),
            ("Aggregation", r"$\tilde{Z} = 10^{-3}\,S\,Z\,S^{\top}$" "\none 7 × 50 matrix S\nfor all economies"),
